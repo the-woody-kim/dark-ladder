@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dark-ladder</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font: 15px/1.5 system-ui, -apple-system, sans-serif;
+    background: var(--ui-page); color: var(--ui-text);
+  }
+  main { max-width: 1080px; margin: 0 auto; padding: 40px 24px 64px; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; }
+  h2 { font-size: 13px; font-weight: 600; color: var(--ui-muted); margin: 0 0 12px; }
+  p.lede { color: var(--ui-muted); margin: 0 0 32px; max-width: 60ch; }
+  .grid { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; align-items: start; }
+  @media (max-width: 800px) { .grid { grid-template-columns: minmax(0, 1fr); } main { padding: 32px 16px 48px; } }
+  section { background: var(--ui-card); border: 1px solid var(--ui-line); border-radius: 12px; padding: 20px; overflow-x: auto; }
+  .stack > * + * { margin-top: 24px; }
+  label.row { display: grid; grid-template-columns: 1fr 52px; gap: 4px 8px; align-items: center; margin-bottom: 10px; }
+  label.row span { font-size: 13px; }
+  label.row output { font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; color: var(--ui-muted); }
+  label.row input { grid-column: 1 / -1; width: 100%; accent-color: var(--ui-text); }
+  .sep { border: 0; border-top: 1px solid var(--ui-line); margin: 16px 0; }
+  .check { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-weight: 500; color: var(--ui-muted); padding: 0 8px 8px 0; }
+  td { padding: 6px 8px 6px 0; border-top: 1px solid var(--ui-line); }
+  td.chip { width: 28px; }
+  td.chip i { display: block; width: 20px; height: 20px; border-radius: 4px; border: 1px solid var(--ui-line); }
+  .fail { color: var(--ui-fail); }
+  ul.issues { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+  ul.issues li { display: flex; gap: 12px; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px solid var(--ui-line); }
+  ul.issues li:first-child { border-top: 0; padding-top: 0; }
+  button {
+    font: inherit; font-size: 13px; color: var(--ui-text); background: var(--ui-raised);
+    border: 1px solid var(--ui-line); border-radius: 8px; padding: 5px 12px; cursor: pointer; white-space: nowrap;
+  }
+  button[aria-pressed="true"] { background: var(--ui-text); color: var(--ui-page); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .tabs .copy { margin-left: auto; }
+  pre { margin: 0; padding: 12px; background: var(--ui-page); border-radius: 8px; overflow: auto; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; max-height: 320px; }
+  /* The preview: the live ladder in use. */
+  .preview { background: var(--page); color: var(--text); border-radius: 12px; padding: 20px; border: 1px solid var(--ui-line); }
+  .preview .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .preview .muted { color: var(--muted); }
+  .preview .raised { background: var(--raised); border-radius: 8px; padding: 10px 12px; margin-top: 12px; display: flex; justify-content: space-between; align-items: center; }
+  .preview .control { background: var(--control); border-radius: 999px; padding: 4px 12px; font-size: 13px; }
+  .preview .floating { background: var(--raised); border-radius: 999px; padding: 8px 16px; margin: 16px auto 0; width: max-content; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>dark-ladder</h1>
+  <p class="lede">One hue, and surfaces that step up in even CIELAB lightness. Each step is checked against WCAG contrast; a failure comes with the nearest value that passes.</p>
+
+  <div class="grid">
+    <section id="controls" aria-label="Inputs"></section>
+
+    <div class="stack">
+      <div>
+        <h2>Preview</h2>
+        <div class="preview" id="preview">
+          <div class="card">
+            <div>Body text on the card</div>
+            <div class="muted">Muted text, for what can wait</div>
+            <div class="raised"><span>A fill on the card is raised</span><span class="control">Control</span></div>
+          </div>
+          <div class="floating">Floating chrome is raised too, not shadowed</div>
+        </div>
+      </div>
+
+      <section>
+        <h2>Surfaces</h2>
+        <table>
+          <thead><tr><th></th><th>Surface</th><th>Hex</th><th>L*</th><th>Step</th><th>Text</th><th>Muted</th></tr></thead>
+          <tbody id="surfaces"></tbody>
+        </table>
+        <p id="lines" style="font-size:13px;margin:12px 0 0;color:var(--ui-muted)"></p>
+      </section>
+
+      <section>
+        <h2>Checks</h2>
+        <ul class="issues" id="issues"></ul>
+      </section>
+
+      <section>
+        <div class="tabs" role="group" aria-label="Export format">
+          <button data-format="css" aria-pressed="true">CSS</button>
+          <button data-format="ts" aria-pressed="false">TypeScript</button>
+          <button data-format="tokens" aria-pressed="false">Design tokens</button>
+          <button class="copy" id="copy">Copy</button>
+        </div>
+        <pre id="out"></pre>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script src="ladder.js"></script>
+<script>
+  const D = window.DarkLadder;
+  const state = { ...D.DEFAULTS, steps: D.DEFAULTS.steps.map((s) => ({ ...s })), highContrast: false };
+  let format = "css";
+
+  // The page's own chrome is the default ladder, fixed, so it stays readable whatever the inputs.
+  const ui = D.ladder(D.DEFAULTS);
+  const root = document.documentElement.style;
+  ["page", "card", "raised"].forEach((n, i) => root.setProperty(`--ui-${n}`, ui.surfaces[i].hex));
+  root.setProperty("--ui-text", ui.text.hex);
+  root.setProperty("--ui-muted", ui.muted.hex);
+  root.setProperty("--ui-line", ui.line.hex);
+  root.setProperty("--ui-fail", "#f0a0a0");
+
+  // Inputs: [label, get, set, min, max, step]
+  const fields = [
+    ["Hue", () => state.hue, (v) => (state.hue = v), 0, 360, 1],
+    ["Chroma", () => state.chroma, (v) => (state.chroma = v), 0, 10, 0.5],
+    "sep",
+    ...state.steps.map((s) => [`${s.name[0].toUpperCase()}${s.name.slice(1)} L*`, () => s.L, (v) => (s.L = v), 0, 50, 0.1]),
+    "sep",
+    ["Text L*", () => state.text, (v) => (state.text = v), 50, 100, 0.1],
+    ["Muted L*", () => state.muted, (v) => (state.muted = v), 30, 100, 0.1],
+    ["Line L*", () => state.line, (v) => (state.line = v), 0, 60, 0.1],
+    ["High-contrast line L*", () => state.lineHigh, (v) => (state.lineHigh = v), 0, 80, 0.1],
+  ];
+  const controls = document.getElementById("controls");
+  const syncs = [];
+  for (const f of fields) {
+    if (f === "sep") { controls.insertAdjacentHTML("beforeend", '<hr class="sep">'); continue; }
+    const [name, get, set, min, max, step] = f;
+    const row = document.createElement("label");
+    row.className = "row";
+    row.innerHTML = `<span>${name}</span><output></output><input type="range" min="${min}" max="${max}" step="${step}">`;
+    const input = row.querySelector("input");
+    const out = row.querySelector("output");
+    const sync = () => { input.value = get(); out.textContent = get(); };
+    input.addEventListener("input", () => { set(Number(input.value)); render(); });
+    syncs.push(sync);
+    controls.append(row);
+  }
+  controls.insertAdjacentHTML("beforeend",
+    '<hr class="sep"><label class="check"><input type="checkbox" id="hc"> Preview Increase Contrast</label>');
+  document.getElementById("hc").addEventListener("change", (e) => { state.highContrast = e.target.checked; render(); });
+
+  const fmt = (r) => `${r.toFixed(2)}:1`;
+  const cell = (r, need) => `<td class="${r < need ? "fail" : ""}">${fmt(r)}</td>`;
+
+  function apply(s) {
+    const step = state.steps.find((x) => x.name === s.name);
+    if (step) step.L = s.L;
+    else if (s.name === "text") state.text = s.L;
+    else if (s.name === "muted") state.muted = s.L;
+    else if (s.name === "line-high-contrast") state.lineHigh = s.L;
+    render();
+  }
+
+  function render() {
+    syncs.forEach((s) => s());
+    const l = D.ladder(state);
+    const p = document.getElementById("preview").style;
+    l.surfaces.forEach((s) => p.setProperty(`--${s.name}`, s.hex));
+    p.setProperty("--text", l.text.hex);
+    p.setProperty("--muted", l.muted.hex);
+    p.setProperty("--line", state.highContrast ? l.lineHigh.hex : l.line.hex);
+
+    const card = l.surfaces[1] ?? l.surfaces[0];
+    document.getElementById("surfaces").innerHTML = l.surfaces.map((s, i) => `<tr>
+      <td class="chip"><i style="background:${s.hex}"></i></td><td>${s.name}</td><td>${s.hex}</td>
+      <td>${s.L.toFixed(1)}</td><td>${i ? "+" + (s.L - l.surfaces[i - 1].L).toFixed(1) : ""}</td>
+      ${cell(D.contrast(l.text.hex, s.hex), D.TEXT_RATIO)}${cell(D.contrast(l.muted.hex, s.hex), i === l.surfaces.length - 1 ? D.TEXT_RATIO : 0)}
+    </tr>`).join("");
+    document.getElementById("lines").textContent =
+      `Line ${l.line.hex} on ${card.name}: ${fmt(D.contrast(l.line.hex, card.hex))} (quiet on purpose). ` +
+      `High-contrast line ${l.lineHigh.hex}: ${fmt(D.contrast(l.lineHigh.hex, card.hex))}, needs ${D.LINE_RATIO}:1.`;
+
+    const list = document.getElementById("issues");
+    list.innerHTML = l.issues.length ? "" : "<li>Every check passes.</li>";
+    for (const issue of l.issues) {
+      const li = document.createElement("li");
+      li.innerHTML = `<span class="fail"></span>`;
+      li.firstChild.textContent = issue.message;
+      if (issue.suggest) {
+        const b = document.createElement("button");
+        b.textContent = `Set ${issue.suggest.name} to L* ${issue.suggest.L}`;
+        b.addEventListener("click", () => apply(issue.suggest));
+        li.append(b);
+      }
+      list.append(li);
+    }
+
+    document.getElementById("out").textContent =
+      format === "css" ? D.toCSS(l) : format === "ts" ? D.toTS(l) : D.toTokens(l);
+  }
+
+  document.querySelectorAll("[data-format]").forEach((b) => b.addEventListener("click", () => {
+    format = b.dataset.format;
+    document.querySelectorAll("[data-format]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    render();
+  }));
+
+  document.getElementById("copy").addEventListener("click", async (e) => {
+    const text = document.getElementById("out").textContent;
+    try { await navigator.clipboard.writeText(text); }
+    catch {
+      const t = Object.assign(document.createElement("textarea"), { value: text });
+      document.body.append(t); t.select(); document.execCommand("copy"); t.remove();
+    }
+    e.target.textContent = "Copied";
+    setTimeout(() => (e.target.textContent = "Copy"), 1200);
+  });
+
+  render();
+</script>
+</body>
+</html>

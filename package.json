@@ -1,0 +1,18 @@
+{
+  "name": "dark-ladder",
+  "version": "0.1.0",
+  "description": "Build an accessible dark-mode surface ladder from one hue and even CIELAB lightness steps.",
+  "type": "module",
+  "license": "MIT",
+  "exports": "./src/ladder.ts",
+  "engines": { "node": ">=23.6" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.0",
+    "@types/node": "^24.0.0"
+  }
+}
