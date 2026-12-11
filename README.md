@@ -6,6 +6,10 @@ against WCAG contrast, and suggests the nearest passing value for anything that
 fails. It exports CSS custom properties, a TypeScript object or W3C design
 tokens. It has no dependencies.
 
+I worked out this method while designing the dark mode of
+[Midnight](https://mdnt.health), my iOS app. This repo publishes the method,
+not Midnight's colours: its defaults are a neutral hue and steps of its own.
+
 ![The demo page: sliders on the left, a live preview, the surfaces with their contrast, one failing check with its fix, and the export.](docs/demo.jpg)
 
 To try it, open `docs/index.html` in a browser. It's one static page with no
