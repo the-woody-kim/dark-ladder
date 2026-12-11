@@ -12,8 +12,8 @@ not Midnight's colours: its defaults are a neutral hue and steps of its own.
 
 ![The demo page: sliders on the left, a live preview, the surfaces with their contrast, one failing check with its fix, and the export.](docs/demo.jpg)
 
-To try it, open `docs/index.html` in a browser. It's one static page with no
-build step.
+**Try it: [the-woody-kim.github.io/dark-ladder](https://the-woody-kim.github.io/dark-ladder/)**,
+or open `docs/index.html` from a clone. It's one static page with no build step.
 
 ## Use
 
